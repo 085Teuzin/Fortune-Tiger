@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Fortune Tiger</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Plus+Jakarta+Sans:wght@600;700;800&family=Rajdhani:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<style>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: #fffbeb;
+  background-color: #160203;
+  background-image:
+    radial-gradient(circle at 50% 10%, rgba(250, 204, 21, 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 15% 85%, rgba(220, 38, 38, 0.35) 0%, transparent 55%),
+    radial-gradient(circle at 85% 85%, rgba(180, 83, 9, 0.28) 0%, transparent 55%),
+    repeating-linear-gradient(45deg, rgba(251, 191, 36, 0.03) 0px, rgba(251, 191, 36, 0.03) 2px, transparent 2px, transparent 18px);
+  user-select: none;
+}
+.font-imperial {
+  font-family: 'Cinzel', serif;
+}
+.font-num {
+  font-family: 'Rajdhani', sans-serif;
+}
+.gold-shell {
+  background: linear-gradient(155deg, #450a0a 0%, #7f1d1d 48%, #450a0a 100%);
+  border: 2.5px solid #fbbf24;
+  box-shadow:
+    0 0 0 2px rgba(120, 53, 15, 0.85),
+    0 12px 32px rgba(0, 0, 0, 0.7),
+    inset 0 0 18px rgba(253, 224, 71, 0.22);
+}
+.inner-board {
+  background: linear-gradient(180deg, #2a0406 0%, #3d0609 100%);
+  border: 2px solid rgba(251, 191, 36, 0.65);
+  box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.78);
+}
+.tile-box {
+  background: linear-gradient(165deg, #fffbeb 0%, #fef3c7 68%, #fde68a 100%);
+  border: 2px solid #f59e0b;
+  box-shadow:
+    inset 0 -3px 0 #d97706,
+    inset 0 2px 3px rgba(255, 255, 255, 0.9),
+    0 3px 8px rgba(0, 0, 0, 0.45);
+}
+.tile-locked {
+  border-color: #fde047 !important;
+  box-shadow:
+    0 0 14px rgba(250, 204, 21, 0.95),
+    inset 0 0 10px rgba(245, 158, 11, 0.65) !important;
+  transform: scale(1.03);
+}
+.tile-win {
+  border-color: #34d399 !important;
+  box-shadow:
+    0 0 16px rgba(52, 211, 153, 0.95),
+    inset 0 0 12px rgba(250, 204, 21, 0.6) !important;
+  animation: winPulse 0.55s ease-in-out infinite alternate;
+}
+@keyframes winPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.05); }
+}
+.symbol-spin {
+  animation: reelBlur 0.14s linear infinite;
+  filter: blur(0.6px);
+}
+@keyframes reelBlur {
+  0% { transform: translateY(-16%) scaleY(1.08); }
+  50% { transform: translateY(0%) scaleY(0.95); }
+  100% { transform: translateY(16%) scaleY(1.08); }
+}
+@keyframes tigerFloat {
+  0%, 100% { transform: translateY(0px) rotate(-1deg); }
+  50% { transform: translateY(-4px) rotate(1.5deg); }
+}
+@keyframes tigerJump {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  40% { transform: translateY(-8px) scale(1.08); }
+  70% { transform: translateY(-2px) scale(1.03); }
+}
+.tiger-float {
+  animation: tigerFloat 2.4s ease-in-out infinite;
+}
+.tiger-jump {
+  animation: tigerJump 0.55s ease-in-out infinite;
+}
+.bonus-glow {
+  animation: bonusBorder 0.7s ease-in-out infinite alternate;
+}
+@keyframes bonusBorder {
+  from {
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.75), 0 0 28px rgba(239, 68, 68, 0.55);
+  }
+  to {
+    box-shadow: 0 0 24px rgba(253, 224, 71, 1), 0 0 42px rgba(245, 158, 11, 0.85);
+  }
+}
+.spin-main-btn {
+  background: radial-gradient(circle at 35% 28%, #fef08a 0%, #f59e0b 52%, #b45309 100%);
+  border: 3px solid #fffbeb;
+  box-shadow:
+    0 5px 0 #78350f,
+    0 8px 20px rgba(0, 0, 0, 0.65),
+    inset 0 2px 5px rgba(255, 255, 255, 0.7);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.spin-main-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 #78350f,
+    0 4px 10px rgba(0, 0, 0, 0.65);
+}
+.round-btn {
+  background: linear-gradient(160deg, #7f1d1d 0%, #450a0a 100%);
+  border: 2px solid #fbbf24;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55), inset 0 1px 2px rgba(254, 240, 138, 0.35);
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.round-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.auto-drawer {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(10px) scale(0.88);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 45;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 9999px;
+  background: rgba(34, 3, 5, 0.95);
+  border: 2px solid rgba(251, 191, 36, 0.8);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.78);
+}
+.auto-drawer.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+.auto-bubble {
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fffbeb;
+  background: linear-gradient(160deg, #991b1b 0%, #450a0a 100%);
+  border: 2px solid #fbbf24;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
+}
+.auto-bubble:hover {
+  background: linear-gradient(160deg, #fbbf24 0%, #d97706 100%);
+  color: #2a0406;
+  transform: scale(1.08);
+}
+.modal-glass {
+  background: rgba(15, 2, 3, 0.82);
+  backdrop-filter: blur(5px);
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .tablet-stretch {
+    max-width: 34rem;
+  }
+  .tablet-board-shell {
+    max-width: 440px;
+    max-height: 410px;
+  }
+}
+</style>
+</head>
+<body class="w-full h-[100dvh] overflow-hidden flex flex-col justify-between items-center px-2.5 py-2">
+
+  <header class="tablet-stretch w-full max-w-md flex items-start justify-between gap-1.5 flex-shrink-0 z-30">
+    <div class="flex items-start gap-1.5 flex-shrink-0">
+      <div class="flex flex-col items-center gap-1.5 flex-shrink-0">
+        <button id="audio-toggle-btn" onclick="toggleAudio()" class="round-btn w-9 h-9 rounded-full flex items-center justify-center text-amber-300 cursor-pointer" aria-label="Som">
+          <span id="audio-icon" class="text-sm leading-none">🔊</span>
+        </button>
+        <button id="rank-toggle-btn" onclick="openRankModal()" class="round-btn w-9 h-9 rounded-full flex items-center justify-center text-amber-300 cursor-pointer" aria-label="Ranking">
+          <span class="text-sm leading-none">🏆</span>
+        </button>
+        <button id="transfer-toggle-btn" onclick="openTransferModal()" class="round-btn w-9 h-9 rounded-full flex items-center justify-center text-amber-300 cursor-pointer" aria-label="Transferir">
+          <span class="text-sm leading-none">💸</span>
+        </button>
+      </div>
+      <button id="auth-open-btn" onclick="openAuthModal()" class="round-btn h-9 px-2.5 rounded-full flex items-center gap-1.5 text-amber-200 text-xs font-extrabold cursor-pointer max-w-[118px] sm:max-w-[155px]">
+        <i class="fa-solid fa-user text-amber-400 text-[11px] flex-shrink-0"></i>
+        <span id="header-user-label" class="truncate">ENTRAR</span>
+      </button>
+    </div>
+
+    <div class="flex items-center gap-1.5 flex-shrink-0">
+      <div class="bg-red-950/95 border-2 border-amber-400/80 rounded-full px-3 py-1 flex flex-col items-start leading-none shadow-md">
+        <span class="text-[9px] font-extrabold tracking-wider text-amber-300/80">SALDO</span>
+        <span id="balance-val" class="font-num text-sm sm:text-base font-bold text-amber-300">R$ 1.000,00</span>
+      </div>
+
+      <div class="bg-red-950/95 border-2 border-amber-400/80 rounded-full px-3 py-1 flex flex-col items-end leading-none shadow-md">
+        <span class="text-[9px] font-extrabold tracking-wider text-amber-300/80">GANHO</span>
+        <span id="win-val" class="font-num text-sm sm:text-base font-bold text-emerald-300">R$ 0,00</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="tablet-stretch w-full max-w-md flex-1 min-h-0 flex flex-col items-center justify-center gap-1.5 my-1">
+    <div class="flex items-center justify-center gap-2.5 flex-shrink-0">
+      <div id="tiger-mascot" class="tiger-float w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-b from-amber-400 via-amber-500 to-red-700 border-2 border-yellow-200 flex items-center justify-center shadow-lg">
+        <span class="text-2xl sm:text-3xl leading-none">🐯</span>
+      </div>
+      <div class="flex flex-col">
+        <h1 class="font-imperial text-lg sm:text-xl font-black tracking-wider leading-none text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-600 drop-shadow">
+          FORTUNE TIGER
+        </h1>
+        <div id="status-pill" class="mt-1 inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-red-950/90 border border-amber-400/60 text-[10px] sm:text-[11px] font-extrabold tracking-wide text-amber-200">
+          9 IGUAIS = 10X
+        </div>
+      </div>
+    </div>
+
+    <div id="machine-shell" class="tablet-board-shell gold-shell rounded-3xl p-2 sm:p-2.5 w-full max-w-[368px] flex-1 max-h-[380px] min-h-[228px] flex flex-col">
+      <div class="inner-board rounded-2xl p-1.5 sm:p-2 w-full h-full relative flex-1 min-h-0">
+        <div id="grid-3x3" class="w-full h-full grid grid-cols-3 grid-rows-3 gap-1.5 sm:gap-2"></div>
+        <svg id="paylines-overlay" viewBox="0 0 300 300" preserveAspectRatio="none" class="w-full h-full absolute inset-0 pointer-events-none z-10"></svg>
+      </div>
+    </div>
+  </main>
+
+  <footer class="tablet-stretch w-full max-w-md flex flex-col items-center gap-1 flex-shrink-0 z-30">
+    <div class="w-full flex items-center justify-between gap-2 px-1">
+      <button id="turbo-btn" onclick="toggleTurbo()" class="round-btn w-11 h-11 rounded-full flex items-center justify-center text-amber-300 cursor-pointer flex-shrink-0" aria-label="Turbo">
+        <i class="fa-solid fa-bolt text-base"></i>
+      </button>
+
+      <div class="flex items-center gap-1.5 bg-red-950/95 border-2 border-amber-400/80 rounded-full px-2 py-1 shadow-lg">
+        <button id="bet-down-btn" onclick="stepBet(-1)" class="round-btn w-7 h-7 rounded-full flex items-center justify-center text-amber-300 font-black text-sm cursor-pointer">-</button>
+        <div class="flex flex-col items-center leading-none px-1 min-w-[66px]">
+          <span class="text-[9px] font-extrabold tracking-wider text-amber-300/75">APOSTA</span>
+          <span id="bet-val" class="font-num text-sm font-bold text-white">R$ 2,50</span>
+        </div>
+        <button id="bet-up-btn" onclick="stepBet(1)" class="round-btn w-7 h-7 rounded-full flex items-center justify-center text-amber-300 font-black text-sm cursor-pointer">+</button>
+      </div>
+
+      <button id="spin-btn" onclick="onSpinPress()" class="spin-main-btn w-14 h-14 sm:w-15 sm:h-15 rounded-full flex items-center justify-center text-red-950 cursor-pointer flex-shrink-0" aria-label="Girar">
+        <i id="spin-icon" class="fa-solid fa-rotate-right text-2xl font-black"></i>
+      </button>
+
+      <div id="auto-container" class="relative flex-shrink-0">
+        <div id="auto-drawer" class="auto-drawer">
+          <button type="button" onclick="chooseAuto(10)" class="auto-bubble">10x</button>
+          <button type="button" onclick="chooseAuto(20)" class="auto-bubble">20x</button>
+          <button type="button" onclick="chooseAuto(30)" class="auto-bubble">30x</button>
+          <button type="button" onclick="chooseAuto(40)" class="auto-bubble">40x</button>
+          <button type="button" onclick="chooseAuto(50)" class="auto-bubble">50x</button>
+        </div>
+        <button id="auto-btn" onclick="onAutoPress(event)" class="round-btn w-11 h-11 rounded-full flex items-center justify-center text-amber-300 cursor-pointer" aria-label="Auto">
+          <i id="auto-icon" class="fa-solid fa-arrows-rotate text-base"></i>
+          <span id="auto-badge" class="hidden font-num text-xs font-bold text-emerald-300"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="text-[10px] font-bold tracking-wider text-amber-200/55 leading-none pt-0.5">
+      Made By: @085_Teuzinnn
+    </div>
+  </footer>
+
+  <div id="auth-modal" class="modal-glass hidden fixed inset-0 z-50 flex items-center justify-center p-3" onclick="backdropCloseAuth(event)">
+    <div class="gold-shell rounded-3xl w-full max-w-xs p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <span class="font-imperial text-sm font-black tracking-wider text-amber-300">CONTA</span>
+        <button type="button" onclick="closeAuthModal()" class="round-btn w-7 h-7 rounded-full flex items-center justify-center text-amber-300 text-xs cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div id="auth-logged-view" class="hidden flex-col gap-2.5">
+        <div class="rounded-2xl bg-red-950/90 border border-amber-400/50 px-3 py-2 flex items-center justify-between">
+          <span class="text-[11px] font-bold text-amber-200/75">JOGADOR</span>
+          <span id="auth-logged-name" class="text-xs font-extrabold text-amber-300 truncate max-w-[150px]"></span>
+        </div>
+
+        <button type="button" onclick="toggleAutoLogin()" class="w-full rounded-2xl bg-red-950/90 border border-amber-400/50 px-3 py-2 flex items-center justify-between cursor-pointer">
+          <span class="text-xs font-extrabold text-amber-100 flex items-center gap-1.5">
+            <i class="fa-solid fa-key text-amber-400 text-[11px]"></i>
+            <span>Login automático</span>
+          </span>
+          <span id="auto-login-track-logged" class="w-10 h-5 rounded-full bg-emerald-500 p-0.5 flex items-center transition-colors">
+            <span id="auto-login-knob-logged" class="w-4 h-4 rounded-full bg-white shadow transform translate-x-5 transition-transform"></span>
+          </span>
+        </button>
+
+        <button type="button" onclick="logoutAccount()" class="round-btn w-full py-2 rounded-full font-imperial text-xs font-black tracking-wider text-amber-200 cursor-pointer">
+          SAIR DA CONTA
+        </button>
+      </div>
+
+      <div id="auth-guest-view" class="flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-1 bg-red-950 p-1 rounded-full border border-amber-400/50">
+          <button type="button" id="tab-login" onclick="setAuthTab('login')" class="py-1 rounded-full text-xs font-extrabold bg-amber-400 text-red-950 cursor-pointer">LOGIN</button>
+          <button type="button" id="tab-register" onclick="setAuthTab('register')" class="py-1 rounded-full text-xs font-extrabold text-amber-200 cursor-pointer">REGISTRAR</button>
+        </div>
+
+        <form onsubmit="submitAuth(event)" class="flex flex-col gap-2.5">
+          <input id="auth-username" type="text" maxlength="20" required placeholder="Usuário" autocomplete="username" class="w-full rounded-2xl px-3 py-2 text-xs font-bold bg-red-950/90 border border-amber-400/60 text-amber-100 placeholder:text-amber-200/35 focus:outline-none focus:border-yellow-300">
+          <input id="auth-password" type="password" maxlength="32" required placeholder="Senha" autocomplete="current-password" class="w-full rounded-2xl px-3 py-2 text-xs font-bold bg-red-950/90 border border-amber-400/60 text-amber-100 placeholder:text-amber-200/35 focus:outline-none focus:border-yellow-300">
+
+          <button type="button" onclick="toggleAutoLogin()" class="w-full rounded-2xl bg-red-950/90 border border-amber-400/50 px-3 py-2 flex items-center justify-between cursor-pointer">
+            <span class="text-xs font-extrabold text-amber-100 flex items-center gap-1.5">
+              <i class="fa-solid fa-key text-amber-400 text-[11px]"></i>
+              <span>Login automático</span>
+            </span>
+            <span id="auto-login-track-guest" class="w-10 h-5 rounded-full bg-emerald-500 p-0.5 flex items-center transition-colors">
+              <span id="auto-login-knob-guest" class="w-4 h-4 rounded-full bg-white shadow transform translate-x-5 transition-transform"></span>
+            </span>
+          </button>
+
+          <div id="auth-msg" class="min-h-[16px] text-center text-[11px] font-bold text-amber-300"></div>
+          <button id="auth-submit-btn" type="submit" class="spin-main-btn w-full py-2 rounded-full font-imperial text-xs font-black tracking-wider text-red-950 cursor-pointer">
+            ENTRAR
+          </button>
+        </form>
+      </div>
+
+      <div class="flex items-center justify-between text-[10px] font-bold text-amber-200/70 pt-1 border-t border-amber-400/20">
+        <span id="rtdb-status-dot" class="flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+          <span>RTDB</span>
+        </span>
+        <button type="button" onclick="continueLocal()" class="underline text-amber-300 hover:text-yellow-200 cursor-pointer">Jogar direto</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rank-modal" class="modal-glass hidden fixed inset-0 z-50 flex items-center justify-center p-3" onclick="backdropCloseRank(event)">
+    <div class="gold-shell rounded-3xl w-full max-w-xs p-4 flex flex-col gap-2.5 max-h-[78dvh]">
+      <div class="flex items-center justify-between flex-shrink-0">
+        <span class="font-imperial text-sm font-black tracking-wider text-amber-300 flex items-center gap-1.5">
+          <span>🏆</span>
+          <span>RANKING</span>
+        </span>
+        <button type="button" onclick="closeRankModal()" class="round-btn w-7 h-7 rounded-full flex items-center justify-center text-amber-300 text-xs cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="rank-list" class="flex-1 min-h-0 overflow-y-auto flex flex-col gap-1.5 pr-0.5"></div>
+    </div>
+  </div>
+
+  <div id="transfer-modal" class="modal-glass hidden fixed inset-0 z-50 flex items-center justify-center p-3" onclick="backdropCloseTransfer(event)">
+    <div class="gold-shell rounded-3xl w-full max-w-xs p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <span class="font-imperial text-sm font-black tracking-wider text-amber-300 flex items-center gap-1.5">
+          <span>💸</span>
+          <span>TRANSFERIR</span>
+        </span>
+        <button type="button" onclick="closeTransferModal()" class="round-btn w-7 h-7 rounded-full flex items-center justify-center text-amber-300 text-xs cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div id="transfer-guest-box" class="hidden flex-col gap-2.5 text-center">
+        <div class="text-xs font-extrabold text-amber-200 leading-snug">
+          Faça login ou registre uma conta para transferir.
+        </div>
+        <button type="button" onclick="goAuthFromTransfer()" class="spin-main-btn w-full py-2 rounded-full font-imperial text-xs font-black tracking-wider text-red-950 cursor-pointer">
+          ENTRAR NA CONTA
+        </button>
+      </div>
+
+      <form id="transfer-form" onsubmit="submitTransfer(event)" class="flex flex-col gap-2.5">
+        <input id="transfer-recipient" type="text" maxlength="20" required placeholder="Nome do jogador" autocomplete="off" class="w-full rounded-2xl px-3 py-2 text-xs font-bold bg-red-950/90 border border-amber-400/60 text-amber-100 placeholder:text-amber-200/35 focus:outline-none focus:border-yellow-300">
+        <input id="transfer-amount" type="number" step="0.01" min="0.01" required placeholder="Valor (R$)" class="w-full rounded-2xl px-3 py-2 text-xs font-bold bg-red-950/90 border border-amber-400/60 text-amber-100 placeholder:text-amber-200/35 focus:outline-none focus:border-yellow-300">
+        <div id="transfer-msg" class="min-h-[16px] text-center text-[11px] font-bold text-amber-300"></div>
+        <button id="transfer-submit-btn" type="submit" class="spin-main-btn w-full py-2 rounded-full font-imperial text-xs font-black tracking-wider text-red-950 cursor-pointer">
+          ENVIAR
+        </button>
+      </form>
+    </div>
+  </div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDthwqD0CGFwDov-zfO-Hx6TD_y3lHsnoc",
+  authDomain: "teuzin-apps.firebaseapp.com",
+  databaseURL: "https://teuzin-apps-default-rtdb.firebaseio.com",
+  projectId: "teuzin-apps",
+  storageBucket: "teuzin-apps.firebasestorage.app",
+  messagingSenderId: "695505471506",
+  appId: "1:695505471506:web:efe322e605af4a30bfb0cb",
+  measurementId: "G-TLJ87EYNFP"
+};
+
+const AUTO_LOGIN_STORAGE_KEY = "ft_autologin_session_v1";
+
+let rtdb = null;
+try {
+  if (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length === 0) {
+    firebase.initializeApp(firebaseConfig);
+  }
+  if (typeof firebase !== "undefined" && firebase.database) {
+    rtdb = firebase.database();
+  }
+} catch (e) {
+  rtdb = null;
+}
+
+const SYMBOLS = [
+  {
+    id: "wild",
+    mult: 25,
+    weight: 4,
+    svg: `<svg viewBox="0 0 80 80" class="w-full h-full p-0.5">
+      <circle cx="40" cy="38" r="27" fill="#dc2626" stroke="#b45309" stroke-width="3"/>
+      <text x="40" y="48" text-anchor="middle" font-size="32">🐯</text>
+      <rect x="13" y="55" width="54" height="16" rx="8" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
+      <text x="40" y="66.5" text-anchor="middle" fill="#450a0a" font-size="10.5" font-weight="900" font-family="sans-serif">WILD</text>
+    </svg>`
+  },
+  {
+    id: "ingot",
+    mult: 12,
+    weight: 9,
+    svg: `<svg viewBox="0 0 80 80" class="w-full h-full p-1">
+      <path d="M16 53 L24 31 H56 L64 53 Z" fill="#f59e0b" stroke="#78350f" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M24 31 Q40 41 56 31 L50 22 Q40 28 30 22 Z" fill="#fef08a" stroke="#b45309" stroke-width="2.5"/>
+      <ellipse cx="40" cy="53" rx="24" ry="7" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+    </svg>`
+  },
+  {
+    id: "jade",
+    mult: 6,
+    weight: 14,
+    svg: `<svg viewBox="0 0 80 80" class="w-full h-full p-1">
+      <circle cx="40" cy="43" r="22" fill="#10b981" stroke="#065f46" stroke-width="3.5"/>
+      <circle cx="40" cy="43" r="8.5" fill="#fef3c7" stroke="#065f46" stroke-width="3"/>
+      <rect x="33" y="14" width="14" height="8" rx="3" fill="#fbbf24" stroke="#78350f" stroke-width="2"/>
+    </svg>`
+  },
+  {
+    id: "bag",
+    mult: 4,
+    weight: 20,
+    svg: `<svg viewBox="0 0 80 80" class="w-full h-full p-1">
+      <path d="M24 34 C14 48 18 66 40 66 C62 66 66 48 56 34 L48 24 H32 Z" fill="#dc2626" stroke="#78350f" stroke-width="3"/>
+      <rect x="30" y="21" width="20" height="6" rx="3" fill="#fbbf24" stroke="#78350f" stroke-width="2"/>
+      <circle cx="40" cy="48" r="10" fill="#fde047" stroke="#b45309" stroke-width="2"/>
+      <text x="40" y="52.5" text-anchor="middle" fill="#78350f" font-size="12" font-weight="900">$</text>
+    </svg>`
+  },
+  {
+    id: "envelope",
+    mult: 2.5,
+    weight: 24,
+    svg: `<svg viewBox="0 0 80 80" class="w-full h-full p-1">
+      <rect x="20" y="14" width="40" height="52" rx="6" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+      <path d="M20 18 L40 36 L60 18" fill="none" stroke="#fbbf24" stroke-width="3"/>
+      <circle cx="40" cy="43" r="9" fill="#fde047" stroke="#b45309" stroke-width="1.5"/>
+      <text x="40" y="47" text-anchor="middle" fill="#991b1b" font-size="11" font-weight="900">福</text>
+    </svg>`
+  },
+  {
+    id: "fire",
+    mult: 1.6,
+    weight: 28,
+    svg: `<svg viewBox="0 0 80 80" class="w-full h-full p-1">
+      <rect x="28" y="27" width="24" height="38" rx="4" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+      <path d="M22 27 L40 12 L58 27 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+      <line x1="28" y1="39" x2="52" y2="39" stroke="#fde047" stroke-width="3"/>
+      <line x1="28" y1="51" x2="52" y2="51" stroke="#fde047" stroke-width="3"/>
+    </svg>`
+  },
+  {
+    id: "orange",
+    mult: 1,
+    weight: 34,
+    svg: `<svg viewBox="0 0 80 80" class="w-full h-full p-1">
+      <circle cx="40" cy="44" r="21" fill="#f97316" stroke="#c2410c" stroke-width="3"/>
+      <circle cx="33" cy="36" r="4" fill="#fed7aa" opacity="0.75"/>
+      <path d="M40 23 Q50 13 58 19 Q48 27 40 23 Z" fill="#16a34a" stroke="#14532d" stroke-width="2"/>
+    </svg>`
+  }
+];
+
+const PAYLINES = [
+  { cells: [3, 4, 5], line: [18, 150, 282, 150], stroke: "#fde047" },
+  { cells: [0, 1, 2], line: [18, 50, 282, 50], stroke: "#34d399" },
+  { cells: [6, 7, 8], line: [18, 250, 282, 250], stroke: "#60a5fa" },
+  { cells: [0, 4, 8], line: [22, 22, 278, 278], stroke: "#f472b6" },
+  { cells: [6, 4, 2], line: [22, 278, 278, 22], stroke: "#fb923c" }
+];
+
+const BETS = [0.5, 1, 2.5, 5, 10, 25, 50, 100];
+
+const appState = {
+  userKey: null,
+  username: "",
+  sessionHash: "",
+  autoLoginEnabled: true,
+  balance: 1000,
+  lastWin: 0,
+  betIndex: 2,
+  turbo: false,
+  soundOn: true,
+  totalSpins: 0,
+  totalWins: 0,
+  bestWin: 0,
+  grid: ["ingot", "wild", "ingot", "orange", "wild", "orange", "jade", "bag", "jade"],
+  spinning: false,
+  autoDrawerOpen: false,
+  autoLeft: 0,
+  authTab: "login",
+  authBusy: false,
+  transferBusy: false
+};
+
+let dbRef = null;
+let rankRef = null;
+let ignoreNextDbEvent = false;
+
+let audioCtx = null;
+let bgmTimer = null;
+let bgmIdx = 0;
+const PENTA_NOTES = [
+  587.33, 659.25, 783.99, 880.00, 1174.66, 880.00, 783.99, 659.25,
+  523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 392.00
+];
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
+  if (appState.soundOn && !bgmTimer) {
+    startBgm();
+  }
+}
+
+function startBgm() {
+  if (bgmTimer) clearInterval(bgmTimer);
+  bgmTimer = setInterval(() => {
+    if (!appState.soundOn || !audioCtx || audioCtx.state !== "running") return;
+    const freq = PENTA_NOTES[bgmIdx % PENTA_NOTES.length];
+    bgmIdx++;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0008, now);
+    gain.gain.linearRampToValueAtTime(0.028, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0006, now + 0.44);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.46);
+  }, 450);
+}
+
+function playTone(freq, delay, dur, wave, vol, endFreq) {
+  if (!audioCtx) return;
+  const start = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = wave;
+  osc.frequency.setValueAtTime(freq, start);
+  if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), start + dur);
+  gain.gain.setValueAtTime(0.0008, start);
+  gain.gain.linearRampToValueAtTime(vol, start + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0006, start + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(start);
+  osc.stop(start + dur + 0.02);
+}
+
+function playFx(kind) {
+  if (!appState.soundOn) return;
+  ensureAudio();
+  if (!audioCtx) return;
+
+  if (kind === "click") {
+    playTone(720, 0, 0.055, "sine", 0.07);
+  } else if (kind === "spin") {
+    playTone(230, 0, 0.16, "triangle", 0.085, 520);
+  } else if (kind === "tick") {
+    playTone(150, 0, 0.045, "square", 0.055);
+  } else if (kind === "winLow") {
+    playTone(587.33, 0, 0.12, "sine", 0.085);
+    playTone(783.99, 0.08, 0.16, "sine", 0.085);
+  } else if (kind === "winMid") {
+    [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+      playTone(n, i * 0.065, 0.22, "triangle", 0.1);
+    });
+  } else if (kind === "winHigh") {
+    [587.33, 739.99, 880.0, 1174.66, 1479.98].forEach((n, i) => {
+      playTone(n, i * 0.06, 0.28, "triangle", 0.11);
+      playTone(n * 1.5, i * 0.06 + 0.03, 0.2, "sine", 0.06);
+    });
+  } else if (kind === "bonusTiger") {
+    playTone(130.81, 0, 0.35, "sawtooth", 0.08, 65.41);
+    [440, 554.37, 659.25, 880, 1108.73, 1318.51].forEach((n, i) => {
+      playTone(n, i * 0.07, 0.3, "triangle", 0.095);
+    });
+  } else if (kind === "mega10x") {
+    [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.51, 1567.98, 2093.0].forEach((n, i) => {
+      const t = i * 0.075;
+      playTone(n, t, 0.35, "triangle", 0.12);
+      playTone(n * 0.5, t, 0.36, "sine", 0.075);
+      if (i >= 4) playTone(n * 1.25, t + 0.04, 0.26, "sine", 0.06);
+    });
+  }
+}
+
+function playWinTier(amount, bet, full10x) {
+  const ratio = bet > 0 ? amount / bet : 0;
+  if (full10x || ratio >= 10) {
+    playFx("mega10x");
+  } else if (ratio >= 3) {
+    playFx("winHigh");
+  } else if (ratio >= 1) {
+    playFx("winMid");
+  } else {
+    playFx("winLow");
+  }
+}
+
+function toggleAudio() {
+  appState.soundOn = !appState.soundOn;
+  document.getElementById("audio-icon").textContent = appState.soundOn ? "🔊" : "🔇";
+  if (appState.soundOn) {
+    ensureAudio();
+    playFx("click");
+  }
+  saveUserData();
+}
+
+function normalizeKey(name) {
+  return name.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
+}
+
+function simpleHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return "u_" + (h >>> 0).toString(16).padStart(8, "0");
+}
+
+function syncAutoLoginUI() {
+  const pairs = [
+    ["auto-login-track-logged", "auto-login-knob-logged"],
+    ["auto-login-track-guest", "auto-login-knob-guest"]
+  ];
+  pairs.forEach(([trackId, knobId]) => {
+    const track = document.getElementById(trackId);
+    const knob = document.getElementById(knobId);
+    if (!track || !knob) return;
+    if (appState.autoLoginEnabled) {
+      track.classList.remove("bg-red-900", "border", "border-amber-400/40");
+      track.classList.add("bg-emerald-500");
+      knob.classList.add("translate-x-5");
+      knob.classList.remove("translate-x-0");
+    } else {
+      track.classList.remove("bg-emerald-500");
+      track.classList.add("bg-red-900", "border", "border-amber-400/40");
+      knob.classList.remove("translate-x-5");
+      knob.classList.add("translate-x-0");
+    }
+  });
+}
+
+function persistAutoLoginSession() {
+  try {
+    if (appState.autoLoginEnabled && appState.userKey && appState.sessionHash) {
+      localStorage.setItem(AUTO_LOGIN_STORAGE_KEY, JSON.stringify({
+        userKey: appState.userKey,
+        username: appState.username,
+        passwordHash: appState.sessionHash
+      }));
+    } else {
+      localStorage.removeItem(AUTO_LOGIN_STORAGE_KEY);
+    }
+  } catch (e) {}
+}
+
+function clearAutoLoginSession() {
+  try {
+    localStorage.removeItem(AUTO_LOGIN_STORAGE_KEY);
+  } catch (e) {}
+}
+
+function toggleAutoLogin() {
+  ensureAudio();
+  playFx("click");
+  appState.autoLoginEnabled = !appState.autoLoginEnabled;
+  syncAutoLoginUI();
+  if (appState.userKey) {
+    persistAutoLoginSession();
+  }
+}
+
+function updateAuthModalMode() {
+  const loggedView = document.getElementById("auth-logged-view");
+  const guestView = document.getElementById("auth-guest-view");
+  if (appState.userKey) {
+    loggedView.classList.remove("hidden");
+    loggedView.classList.add("flex");
+    guestView.classList.add("hidden");
+    guestView.classList.remove("flex");
+    document.getElementById("auth-logged-name").textContent = appState.username.toUpperCase();
+  } else {
+    loggedView.classList.add("hidden");
+    loggedView.classList.remove("flex");
+    guestView.classList.remove("hidden");
+    guestView.classList.add("flex");
+  }
+  syncAutoLoginUI();
+}
+
+function logoutAccount() {
+  if (appState.spinning) return;
+  ensureAudio();
+  playFx("click");
+  if (dbRef) {
+    dbRef.off();
+    dbRef = null;
+  }
+  clearAutoLoginSession();
+  appState.userKey = null;
+  appState.username = "";
+  appState.sessionHash = "";
+  appState.balance = 1000;
+  appState.lastWin = 0;
+  appState.totalSpins = 0;
+  appState.totalWins = 0;
+  appState.bestWin = 0;
+  appState.autoLeft = 0;
+  document.getElementById("header-user-label").textContent = "ENTRAR";
+  document.getElementById("auth-username").value = "";
+  document.getElementById("auth-password").value = "";
+  document.getElementById("auth-msg").textContent = "";
+  updateAuthModalMode();
+  renderAll();
+  closeAuthModal();
+}
+
+async function restoreAutoLogin() {
+  let savedRaw = null;
+  try {
+    savedRaw = localStorage.getItem(AUTO_LOGIN_STORAGE_KEY);
+  } catch (e) {
+    savedRaw = null;
+  }
+  if (!savedRaw) return;
+
+  let parsed = null;
+  try {
+    parsed = JSON.parse(savedRaw);
+  } catch (e) {
+    clearAutoLoginSession();
+    return;
+  }
+
+  if (!parsed || !parsed.userKey || !parsed.passwordHash) {
+    clearAutoLoginSession();
+    return;
+  }
+
+  if (!rtdb) {
+    appState.autoLoginEnabled = true;
+    appState.sessionHash = parsed.passwordHash;
+    bindUserSession(parsed.userKey, parsed.username || parsed.userKey);
+    return;
+  }
+
+  try {
+    const userNode = rtdb.ref(`Fortune Tiger/User/${parsed.userKey}`);
+    const snap = await userNode.once("value");
+    if (!snap.exists()) {
+      clearAutoLoginSession();
+      return;
+    }
+    const val = snap.val() || {};
+    if (val.passwordHash && val.passwordHash !== parsed.passwordHash) {
+      clearAutoLoginSession();
+      return;
+    }
+    appState.autoLoginEnabled = true;
+    appState.sessionHash = parsed.passwordHash;
+    ignoreNextDbEvent = true;
+    await userNode.update({ updatedAt: Date.now() });
+    bindUserSession(parsed.userKey, val.username || parsed.username || parsed.userKey, val);
+  } catch (e) {}
+}
+
+function openAuthModal() {
+  if (appState.spinning) return;
+  ensureAudio();
+  playFx("click");
+  document.getElementById("auth-msg").textContent = "";
+  updateAuthModalMode();
+  document.getElementById("auth-modal").classList.remove("hidden");
+}
+
+function closeAuthModal() {
+  playFx("click");
+  document.getElementById("auth-modal").classList.add("hidden");
+}
+
+function backdropCloseAuth(e) {
+  if (e.target && e.target.id === "auth-modal") closeAuthModal();
+}
+
+function openRankModal() {
+  ensureAudio();
+  playFx("click");
+  document.getElementById("rank-modal").classList.remove("hidden");
+  subscribeRanking();
+}
+
+function closeRankModal() {
+  playFx("click");
+  document.getElementById("rank-modal").classList.add("hidden");
+  unsubscribeRanking();
+}
+
+function backdropCloseRank(e) {
+  if (e.target && e.target.id === "rank-modal") closeRankModal();
+}
+
+function openTransferModal() {
+  if (appState.spinning) return;
+  ensureAudio();
+  playFx("click");
+  const guestBox = document.getElementById("transfer-guest-box");
+  const formEl = document.getElementById("transfer-form");
+  const msgEl = document.getElementById("transfer-msg");
+  msgEl.textContent = "";
+  if (!appState.userKey) {
+    guestBox.classList.remove("hidden");
+    guestBox.classList.add("flex");
+    formEl.classList.add("hidden");
+  } else {
+    guestBox.classList.add("hidden");
+    guestBox.classList.remove("flex");
+    formEl.classList.remove("hidden");
+  }
+  document.getElementById("transfer-modal").classList.remove("hidden");
+}
+
+function closeTransferModal() {
+  playFx("click");
+  document.getElementById("transfer-modal").classList.add("hidden");
+}
+
+function backdropCloseTransfer(e) {
+  if (e.target && e.target.id === "transfer-modal") closeTransferModal();
+}
+
+function goAuthFromTransfer() {
+  closeTransferModal();
+  openAuthModal();
+}
+
+async function resolveRecipientKey(rawInput) {
+  const cleanTrim = rawInput.trim().toLowerCase();
+  const normalized = normalizeKey(rawInput);
+  if (normalized && rtdb) {
+    const directSnap = await rtdb.ref(`Fortune Tiger/User/${normalized}`).once("value");
+    if (directSnap.exists()) return normalized;
+  }
+  if (!rtdb) return null;
+  const allSnap = await rtdb.ref("Fortune Tiger/User").once("value");
+  const allUsers = allSnap.val() || {};
+  for (const k of Object.keys(allUsers)) {
+    const u = allUsers[k] || {};
+    const uName = String(u.username || "").trim().toLowerCase();
+    if (k.toLowerCase() === cleanTrim || k.toLowerCase() === normalized || uName === cleanTrim || normalizeKey(uName) === normalized) {
+      return k;
+    }
+  }
+  return null;
+}
+
+async function submitTransfer(e) {
+  e.preventDefault();
+  if (appState.transferBusy || appState.spinning) return;
+  if (!appState.userKey) {
+    openTransferModal();
+    return;
+  }
+
+  ensureAudio();
+  playFx("click");
+
+  const targetName = document.getElementById("transfer-recipient").value;
+  const amountRaw = parseFloat(document.getElementById("transfer-amount").value);
+  const msgEl = document.getElementById("transfer-msg");
+
+  if (!targetName.trim()) {
+    msgEl.textContent = "Informe o jogador";
+    return;
+  }
+  if (Number.isNaN(amountRaw) || amountRaw <= 0) {
+    msgEl.textContent = "Valor inválido";
+    return;
+  }
+
+  const amount = Number(amountRaw.toFixed(2));
+  if (amount > appState.balance) {
+    msgEl.textContent = "Saldo insuficiente";
+    return;
+  }
+  if (!rtdb) {
+    msgEl.textContent = "Sem conexão";
+    return;
+  }
+
+  appState.transferBusy = true;
+  const btn = document.getElementById("transfer-submit-btn");
+  btn.disabled = true;
+  msgEl.textContent = "...";
+
+  try {
+    const recipientKey = await resolveRecipientKey(targetName);
+    if (!recipientKey) {
+      msgEl.textContent = "Jogador não encontrado";
+      return;
+    }
+    if (recipientKey === appState.userKey) {
+      msgEl.textContent = "Mesma conta";
+      return;
+    }
+
+    const senderRef = rtdb.ref(`Fortune Tiger/User/${appState.userKey}`);
+    const recipientRef = rtdb.ref(`Fortune Tiger/User/${recipientKey}`);
+
+    let senderError = "";
+    const senderTx = await senderRef.transaction((curr) => {
+      if (!curr) return curr;
+      const curBal = typeof curr.balance === "number" && !Number.isNaN(curr.balance) ? curr.balance : 0;
+      if (curBal < amount) {
+        senderError = "Saldo insuficiente";
+        return;
+      }
+      return {
+        ...curr,
+        balance: Number((curBal - amount).toFixed(2)),
+        updatedAt: Date.now()
+      };
+    });
+
+    if (!senderTx.committed) {
+      msgEl.textContent = senderError || "Falha ao enviar";
+      return;
+    }
+
+    const recipientTx = await recipientRef.transaction((curr) => {
+      if (!curr) return curr;
+      const curBal = typeof curr.balance === "number" && !Number.isNaN(curr.balance) ? curr.balance : 0;
+      return {
+        ...curr,
+        balance: Number((curBal + amount).toFixed(2)),
+        updatedAt: Date.now()
+      };
+    });
+
+    if (!recipientTx.committed) {
+      await senderRef.transaction((curr) => {
+        if (!curr) return curr;
+        const curBal = typeof curr.balance === "number" && !Number.isNaN(curr.balance) ? curr.balance : 0;
+        return {
+          ...curr,
+          balance: Number((curBal + amount).toFixed(2)),
+          updatedAt: Date.now()
+        };
+      });
+      msgEl.textContent = "Erro no destinatário";
+      return;
+    }
+
+    const updatedSender = senderTx.snapshot.val() || {};
+    if (typeof updatedSender.balance === "number") {
+      appState.balance = updatedSender.balance;
+    } else {
+      appState.balance = Number((appState.balance - amount).toFixed(2));
+    }
+
+    document.getElementById("transfer-recipient").value = "";
+    document.getElementById("transfer-amount").value = "";
+    msgEl.textContent = `Enviado ${fmtMoney(amount)}!`;
+    playFx("winLow");
+    renderAll();
+  } catch (err) {
+    msgEl.textContent = "Falha na transferência";
+  } finally {
+    appState.transferBusy = false;
+    btn.disabled = false;
+  }
+}
+
+function subscribeRanking() {
+  const listEl = document.getElementById("rank-list");
+  if (!rtdb) {
+    renderRankList([]);
+    return;
+  }
+  unsubscribeRanking();
+  listEl.innerHTML = `<div class="py-6 text-center text-xs font-bold text-amber-200/70">...</div>`;
+  rankRef = rtdb.ref("Fortune Tiger/User");
+  rankRef.on("value", (snap) => {
+    const raw = snap.val() || {};
+    const items = Object.keys(raw).map((k) => {
+      const u = raw[k] || {};
+      return {
+        key: k,
+        username: String(u.username || k),
+        balance: typeof u.balance === "number" && !Number.isNaN(u.balance) ? u.balance : 0,
+        bestWin: typeof u.bestWin === "number" && !Number.isNaN(u.bestWin) ? u.bestWin : 0
+      };
+    });
+    items.sort((a, b) => b.balance - a.balance || b.bestWin - a.bestWin);
+    renderRankList(items);
+  }, () => {
+    renderRankList([]);
+  });
+}
+
+function unsubscribeRanking() {
+  if (rankRef) {
+    rankRef.off();
+    rankRef = null;
+  }
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderRankList(items) {
+  const listEl = document.getElementById("rank-list");
+  if (!items.length) {
+    listEl.innerHTML = `<div class="py-6 text-center text-xs font-bold text-amber-200/70">Nenhum jogador</div>`;
+    return;
+  }
+  listEl.innerHTML = items.slice(0, 50).map((item, idx) => {
+    const pos = idx + 1;
+    const medal = pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : `#${pos}`;
+    const isMe = appState.userKey && item.key === appState.userKey;
+    const rowCls = isMe
+      ? "bg-amber-400/20 border-amber-300 shadow"
+      : "bg-red-950/85 border-amber-400/35";
+    return `
+      <div class="rounded-2xl border ${rowCls} px-2.5 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="font-num text-xs font-bold w-6 text-center flex-shrink-0 text-amber-300">${medal}</span>
+          <div class="flex flex-col min-w-0 leading-tight">
+            <span class="text-xs font-extrabold text-amber-100 truncate">${escapeHtml(item.username)}</span>
+            <span class="font-num text-[10px] font-bold text-emerald-300/85">MAX ${fmtMoney(item.bestWin)}</span>
+          </div>
+        </div>
+        <span class="font-num text-xs sm:text-sm font-bold text-amber-300 flex-shrink-0">${fmtMoney(item.balance)}</span>
+      </div>
+    `;
+  }).join("");
+}
+
+function continueLocal() {
+  playFx("click");
+  closeAuthModal();
+}
+
+function setAuthTab(tab) {
+  playFx("click");
+  appState.authTab = tab;
+  const loginTab = document.getElementById("tab-login");
+  const regTab = document.getElementById("tab-register");
+  const btn = document.getElementById("auth-submit-btn");
+  document.getElementById("auth-msg").textContent = "";
+  if (tab === "login") {
+    loginTab.className = "py-1 rounded-full text-xs font-extrabold bg-amber-400 text-red-950 cursor-pointer";
+    regTab.className = "py-1 rounded-full text-xs font-extrabold text-amber-200 cursor-pointer";
+    btn.textContent = "ENTRAR";
+  } else {
+    regTab.className = "py-1 rounded-full text-xs font-extrabold bg-amber-400 text-red-950 cursor-pointer";
+    loginTab.className = "py-1 rounded-full text-xs font-extrabold text-amber-200 cursor-pointer";
+    btn.textContent = "REGISTRAR";
+  }
+}
+
+async function submitAuth(e) {
+  e.preventDefault();
+  if (appState.authBusy) return;
+  ensureAudio();
+  playFx("click");
+
+  const rawName = document.getElementById("auth-username").value;
+  const pass = document.getElementById("auth-password").value;
+  const key = normalizeKey(rawName);
+  const msgEl = document.getElementById("auth-msg");
+
+  if (key.length < 2) {
+    msgEl.textContent = "Usuário inválido";
+    return;
+  }
+  if (pass.length < 3) {
+    msgEl.textContent = "Senha curta";
+    return;
+  }
+
+  const hash = simpleHash(pass);
+
+  if (!rtdb) {
+    appState.sessionHash = hash;
+    bindUserSession(key, rawName.trim());
+    persistAutoLoginSession();
+    closeAuthModal();
+    return;
+  }
+
+  appState.authBusy = true;
+  const btn = document.getElementById("auth-submit-btn");
+  btn.disabled = true;
+  msgEl.textContent = "...";
+
+  try {
+    const userNode = rtdb.ref(`Fortune Tiger/User/${key}`);
+    const snap = await userNode.once("value");
+    const ts = Date.now();
+
+    if (appState.authTab === "register") {
+      if (snap.exists()) {
+        msgEl.textContent = "Usuário já existe";
+      } else {
+        const freshData = {
+          username: rawName.trim(),
+          passwordHash: hash,
+          balance: 1000,
+          lastWin: 0,
+          bet: BETS[appState.betIndex],
+          betIndex: appState.betIndex,
+          turbo: appState.turbo,
+          soundOn: appState.soundOn,
+          totalSpins: 0,
+          totalWins: 0,
+          bestWin: 0,
+          createdAt: ts,
+          updatedAt: ts
+        };
+        ignoreNextDbEvent = true;
+        await userNode.set(freshData);
+        appState.sessionHash = hash;
+        bindUserSession(key, rawName.trim(), freshData);
+        persistAutoLoginSession();
+        closeAuthModal();
+      }
+    } else {
+      if (!snap.exists()) {
+        msgEl.textContent = "Usuário não encontrado";
+      } else {
+        const val = snap.val() || {};
+        if (val.passwordHash && val.passwordHash !== hash) {
+          msgEl.textContent = "Senha incorreta";
+        } else {
+          ignoreNextDbEvent = true;
+          await userNode.update({ updatedAt: ts });
+          appState.sessionHash = hash;
+          bindUserSession(key, val.username || rawName.trim(), val);
+          persistAutoLoginSession();
+          closeAuthModal();
+        }
+      }
+    }
+  } catch (err) {
+    msgEl.textContent = "Falha de conexão";
+  } finally {
+    appState.authBusy = false;
+    btn.disabled = false;
+  }
+}
+
+function bindUserSession(key, displayName, data) {
+  if (dbRef) {
+    dbRef.off();
+    dbRef = null;
+  }
+
+  appState.userKey = key;
+  appState.username = displayName;
+  document.getElementById("header-user-label").textContent = displayName.toUpperCase();
+
+  if (data) applyRemotePayload(data);
+  renderAll();
+
+  if (rtdb) {
+    dbRef = rtdb.ref(`Fortune Tiger/User/${key}`);
+    dbRef.on("value", (snap) => {
+      if (!snap.exists()) return;
+      if (ignoreNextDbEvent) {
+        ignoreNextDbEvent = false;
+        return;
+      }
+      if (appState.spinning) return;
+      applyRemotePayload(snap.val() || {});
+      renderAll();
+    });
+  }
+}
+
+function applyRemotePayload(d) {
+  if (typeof d.balance === "number" && !Number.isNaN(d.balance)) appState.balance = d.balance;
+  if (typeof d.lastWin === "number" && !Number.isNaN(d.lastWin)) appState.lastWin = d.lastWin;
+  if (typeof d.betIndex === "number" && d.betIndex >= 0 && d.betIndex < BETS.length) {
+    appState.betIndex = d.betIndex;
+  } else if (typeof d.bet === "number") {
+    const idx = BETS.indexOf(d.bet);
+    if (idx >= 0) appState.betIndex = idx;
+  }
+  if (typeof d.turbo === "boolean") appState.turbo = d.turbo;
+  if (typeof d.soundOn === "boolean") {
+    appState.soundOn = d.soundOn;
+    document.getElementById("audio-icon").textContent = appState.soundOn ? "🔊" : "🔇";
+  }
+  if (typeof d.totalSpins === "number") appState.totalSpins = d.totalSpins;
+  if (typeof d.totalWins === "number") appState.totalWins = d.totalWins;
+  if (typeof d.bestWin === "number") appState.bestWin = d.bestWin;
+}
+
+function saveUserData() {
+  if (!rtdb || !appState.userKey) return;
+  ignoreNextDbEvent = true;
+  rtdb.ref(`Fortune Tiger/User/${appState.userKey}`).update({
+    username: appState.username,
+    balance: Number(appState.balance.toFixed(2)),
+    lastWin: Number(appState.lastWin.toFixed(2)),
+    bet: BETS[appState.betIndex],
+    betIndex: appState.betIndex,
+    turbo: appState.turbo,
+    soundOn: appState.soundOn,
+    totalSpins: appState.totalSpins,
+    totalWins: appState.totalWins,
+    bestWin: Number(appState.bestWin.toFixed(2)),
+    updatedAt: Date.now()
+  }).catch(() => {
+    ignoreNextDbEvent = false;
+  });
+}
+
+function fmtMoney(n) {
+  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function symObj(id) {
+  return SYMBOLS.find(s => s.id === id) || SYMBOLS[6];
+}
+
+function pickWeightedSym() {
+  const sum = SYMBOLS.reduce((a, b) => a + b.weight, 0);
+  let r = Math.random() * sum;
+  for (const s of SYMBOLS) {
+    if (r < s.weight) return s.id;
+    r -= s.weight;
+  }
+  return "orange";
+}
+
+function renderGrid(locked = [], winning = []) {
+  const gridEl = document.getElementById("grid-3x3");
+  gridEl.innerHTML = "";
+  for (let i = 0; i < 9; i++) {
+    const s = symObj(appState.grid[i]);
+    const cell = document.createElement("div");
+    cell.id = `slot-${i}`;
+    const cls = [
+      "tile-box",
+      "rounded-xl",
+      "w-full",
+      "h-full",
+      "flex",
+      "items-center",
+      "justify-center",
+      "overflow-hidden",
+      locked.includes(i) ? "tile-locked" : "",
+      winning.includes(i) ? "tile-win" : ""
+    ].filter(Boolean).join(" ");
+    cell.className = cls;
+    cell.innerHTML = `<div class="sym-inner w-full h-full flex items-center justify-center">${s.svg}</div>`;
+    gridEl.appendChild(cell);
+  }
+}
+
+function renderPaylines(lines) {
+  const svg = document.getElementById("paylines-overlay");
+  svg.innerHTML = "";
+  lines.forEach(p => {
+    const [x1, y1, x2, y2] = p.line;
+    const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    ln.setAttribute("x1", x1);
+    ln.setAttribute("y1", y1);
+    ln.setAttribute("x2", x2);
+    ln.setAttribute("y2", y2);
+    ln.setAttribute("stroke", p.stroke);
+    ln.setAttribute("stroke-width", "8");
+    ln.setAttribute("stroke-linecap", "round");
+    ln.setAttribute("opacity", "0.9");
+    svg.appendChild(ln);
+  });
+}
+
+function setBanner(text, jump) {
+  document.getElementById("status-pill").textContent = text;
+  const tiger = document.getElementById("tiger-mascot");
+  tiger.classList.remove("tiger-float", "tiger-jump");
+  tiger.classList.add(jump ? "tiger-jump" : "tiger-float");
+}
+
+function renderAll() {
+  document.getElementById("balance-val").textContent = fmtMoney(appState.balance);
+  document.getElementById("win-val").textContent = fmtMoney(appState.lastWin);
+  document.getElementById("bet-val").textContent = fmtMoney(BETS[appState.betIndex]);
+
+  const turboBtn = document.getElementById("turbo-btn");
+  if (appState.turbo) {
+    turboBtn.classList.add("border-emerald-400", "text-emerald-300");
+    turboBtn.classList.remove("border-amber-400", "text-amber-300");
+  } else {
+    turboBtn.classList.add("border-amber-400", "text-amber-300");
+    turboBtn.classList.remove("border-emerald-400", "text-emerald-300");
+  }
+
+  const lockedControls = appState.spinning || appState.autoLeft > 0;
+  const currentBet = BETS[appState.betIndex];
+  const canAfford = appState.balance >= currentBet;
+  document.getElementById("bet-down-btn").disabled = lockedControls || appState.betIndex === 0;
+  document.getElementById("bet-up-btn").disabled = lockedControls || appState.betIndex === BETS.length - 1;
+  document.getElementById("spin-btn").disabled = appState.spinning || !canAfford;
+  document.getElementById("auto-btn").disabled = appState.autoLeft === 0 && (appState.spinning || !canAfford);
+
+  const spinIcon = document.getElementById("spin-icon");
+  if (appState.spinning) spinIcon.classList.add("fa-spin");
+  else spinIcon.classList.remove("fa-spin");
+
+  const autoIcon = document.getElementById("auto-icon");
+  const autoBadge = document.getElementById("auto-badge");
+  const autoBtn = document.getElementById("auto-btn");
+  if (appState.autoLeft > 0) {
+    autoIcon.classList.add("hidden");
+    autoBadge.textContent = appState.autoLeft;
+    autoBadge.classList.remove("hidden");
+    autoBtn.classList.add("border-emerald-400");
+  } else {
+    autoBadge.classList.add("hidden");
+    autoIcon.classList.remove("hidden");
+    if (!appState.autoDrawerOpen) autoBtn.classList.remove("border-emerald-400");
+  }
+}
+
+function stepBet(dir) {
+  if (appState.spinning || appState.autoLeft > 0) return;
+  ensureAudio();
+  playFx("click");
+  appState.betIndex = Math.max(0, Math.min(BETS.length - 1, appState.betIndex + dir));
+  renderAll();
+  saveUserData();
+}
+
+function toggleTurbo() {
+  ensureAudio();
+  playFx("click");
+  appState.turbo = !appState.turbo;
+  renderAll();
+  saveUserData();
+}
+
+function setAutoDrawer(open) {
+  appState.autoDrawerOpen = open;
+  const drawer = document.getElementById("auto-drawer");
+  const btn = document.getElementById("auto-btn");
+  if (open) {
+    drawer.classList.add("open");
+    btn.classList.add("border-emerald-400");
+  } else {
+    drawer.classList.remove("open");
+    if (appState.autoLeft === 0) btn.classList.remove("border-emerald-400");
+  }
+}
+
+function onAutoPress(e) {
+  if (e) e.stopPropagation();
+  ensureAudio();
+  playFx("click");
+  if (appState.autoLeft > 0) {
+    appState.autoLeft = 0;
+    setAutoDrawer(false);
+    renderAll();
+    return;
+  }
+  if (appState.spinning || appState.balance < BETS[appState.betIndex]) return;
+  setAutoDrawer(!appState.autoDrawerOpen);
+}
+
+function chooseAuto(count) {
+  ensureAudio();
+  playFx("click");
+  setAutoDrawer(false);
+  if (appState.balance < BETS[appState.betIndex]) return;
+  appState.autoLeft = count;
+  renderAll();
+  if (!appState.spinning) runSpinCycle();
+}
+
+document.addEventListener("click", (e) => {
+  if (appState.autoDrawerOpen) {
+    const box = document.getElementById("auto-container");
+    if (box && !box.contains(e.target)) setAutoDrawer(false);
+  }
+});
+
+function onSpinPress() {
+  ensureAudio();
+  if (appState.autoDrawerOpen) setAutoDrawer(false);
+  if (appState.spinning) return;
+  runSpinCycle();
+}
+
+function waitMs(ms) {
+  return new Promise(res => setTimeout(res, ms));
+}
+
+async function runSpinCycle() {
+  const bet = BETS[appState.betIndex];
+  if (appState.balance < bet) {
+    appState.autoLeft = 0;
+    setBanner("9 IGUAIS = 10X", false);
+    renderAll();
+    return;
+  }
+
+  appState.spinning = true;
+  if (appState.autoLeft > 0) appState.autoLeft--;
+
+  appState.balance = Number((appState.balance - bet).toFixed(2));
+  appState.lastWin = 0;
+  appState.totalSpins++;
+  renderPaylines([]);
+  renderGrid();
+  renderAll();
+  saveUserData();
+  playFx("spin");
+  setBanner("GIRANDO...", true);
+
+  const isBonus = Math.random() < 0.13;
+  if (isBonus) {
+    await spinTigerBonus(bet);
+  } else {
+    await spinNormal(bet);
+  }
+
+  appState.spinning = false;
+  renderAll();
+  saveUserData();
+
+  if (appState.autoLeft > 0) {
+    if (appState.balance >= BETS[appState.betIndex]) {
+      await waitMs(appState.turbo ? 240 : 480);
+      if (appState.autoLeft > 0 && !appState.spinning) runSpinCycle();
+    } else {
+      appState.autoLeft = 0;
+      setBanner("9 IGUAIS = 10X", false);
+      renderAll();
+    }
+  }
+}
+
+async function spinNormal(bet) {
+  const targetGrid = Array.from({ length: 9 }, () => pickWeightedSym());
+  const baseMs = appState.turbo ? 220 : 480;
+  const stepMs = appState.turbo ? 70 : 145;
+
+  for (let i = 0; i < 9; i++) {
+    const el = document.querySelector(`#slot-${i} .sym-inner`);
+    if (el) el.classList.add("symbol-spin");
+  }
+
+  const loop = setInterval(() => {
+    for (let i = 0; i < 9; i++) {
+      const el = document.querySelector(`#slot-${i} .sym-inner`);
+      if (el && el.classList.contains("symbol-spin")) {
+        el.innerHTML = symObj(pickWeightedSym()).svg;
+      }
+    }
+  }, 60);
+
+  await waitMs(baseMs);
+
+  for (let col = 0; col < 3; col++) {
+    [col, col + 3, col + 6].forEach(idx => {
+      appState.grid[idx] = targetGrid[idx];
+      const el = document.querySelector(`#slot-${idx} .sym-inner`);
+      if (el) {
+        el.classList.remove("symbol-spin");
+        el.innerHTML = symObj(targetGrid[idx]).svg;
+      }
+    });
+    playFx("tick");
+    if (col < 2) await waitMs(stepMs);
+  }
+
+  clearInterval(loop);
+  scoreBoard(bet);
+}
+
+async function spinTigerBonus(bet) {
+  const shell = document.getElementById("machine-shell");
+  shell.classList.add("bonus-glow");
+  playFx("bonusTiger");
+  setBanner("TIGRE DA SORTE!", true);
+
+  const pool = SYMBOLS.filter(s => s.id !== "wild");
+  const chosen = pool[Math.floor(Math.random() * pool.length)].id;
+  appState.grid = Array(9).fill("orange");
+  const locked = [];
+
+  const seedCount = 2 + Math.floor(Math.random() * 2);
+  while (locked.length < seedCount) {
+    const p = Math.floor(Math.random() * 9);
+    if (!locked.includes(p)) {
+      locked.push(p);
+      appState.grid[p] = Math.random() < 0.2 ? "wild" : chosen;
+    }
+  }
+
+  let active = true;
+  while (active) {
+    renderGrid(locked, []);
+    for (let i = 0; i < 9; i++) {
+      if (!locked.includes(i)) {
+        const el = document.querySelector(`#slot-${i} .sym-inner`);
+        if (el) el.classList.add("symbol-spin");
+      }
+    }
+    await waitMs(appState.turbo ? 280 : 540);
+    playFx("tick");
+
+    let hitNew = false;
+    for (let i = 0; i < 9; i++) {
+      if (!locked.includes(i) && Math.random() < 0.34) {
+        locked.push(i);
+        appState.grid[i] = Math.random() < 0.22 ? "wild" : chosen;
+        hitNew = true;
+      }
+    }
+    if (!hitNew || locked.length === 9) active = false;
+  }
+
+  for (let i = 0; i < 9; i++) {
+    if (!locked.includes(i)) {
+      const others = pool.filter(s => s.id !== chosen);
+      appState.grid[i] = others[Math.floor(Math.random() * others.length)].id;
+    }
+  }
+
+  renderGrid([], []);
+  shell.classList.remove("bonus-glow");
+  scoreBoard(bet);
+}
+
+function scoreBoard(bet) {
+  let prize = 0;
+  const hitLines = [];
+  const hitCells = new Set();
+  const perLine = bet / 5;
+
+  PAYLINES.forEach(pl => {
+    const vals = pl.cells.map(c => appState.grid[c]);
+    const nonWild = vals.filter(v => v !== "wild");
+    if (nonWild.length === 0) {
+      prize += perLine * symObj("wild").mult;
+      hitLines.push(pl);
+      pl.cells.forEach(c => hitCells.add(c));
+    } else {
+      const baseSym = nonWild[0];
+      if (nonWild.every(v => v === baseSym)) {
+        prize += perLine * symObj(baseSym).mult;
+        hitLines.push(pl);
+        pl.cells.forEach(c => hitCells.add(c));
+      }
+    }
+  });
+
+  let full10x = false;
+  const allNonWild = appState.grid.filter(v => v !== "wild");
+  if (prize > 0 && (allNonWild.length === 0 || allNonWild.every(v => v === allNonWild[0]))) {
+    prize *= 10;
+    full10x = true;
+  }
+
+  prize = Number(prize.toFixed(2));
+
+  if (prize > 0) {
+    appState.balance = Number((appState.balance + prize).toFixed(2));
+    appState.lastWin = prize;
+    appState.totalWins++;
+    if (prize > appState.bestWin) appState.bestWin = prize;
+
+    renderGrid([], Array.from(hitCells));
+    renderPaylines(hitLines);
+    playWinTier(prize, bet, full10x);
+    renderAll();
+    saveUserData();
+
+    if (full10x) {
+      setBanner(`10X! +${fmtMoney(prize)}`, true);
+      if (typeof confetti === "function") {
+        confetti({ particleCount: 95, spread: 75, origin: { y: 0.55 }, colors: ["#fbbf24", "#ef4444", "#10b981"] });
+      }
+    } else {
+      setBanner(`+${fmtMoney(prize)}`, true);
+    }
+  } else {
+    setBanner("9 IGUAIS = 10X", false);
+  }
+}
+
+window.onload = function () {
+  syncAutoLoginUI();
+  renderGrid();
+  renderAll();
+  restoreAutoLogin();
+};
+</script>
+</body>
+</html>
